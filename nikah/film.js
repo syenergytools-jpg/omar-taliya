@@ -16,12 +16,26 @@ function film({units,seconds,draw,petals,bursts=[],date,done,gate,finale}){
  const au=$('audio'),mb=$('#music');let want=false;
  const fade=()=>{if(want){au.volume=0;au.play().then(()=>{mb.setAttribute('aria-pressed','true');const t0=performance.now();(function g(){au.volume=cl((performance.now()-t0)/2500)*.55;if(want&&au.volume<.549)requestAnimationFrame(g)})()}).catch(()=>{want=false;mb.setAttribute('aria-pressed','false')})}else{au.pause();mb.setAttribute('aria-pressed','false')}};
  mb.onclick=()=>{want=!want;fade()};
+ const again=$('#again');if(again)again.onclick=()=>{scrollTo(0,0);setTimeout(()=>$('#open').click(),500)};
  document.addEventListener('visibilitychange',()=>{if(document.hidden)au.pause();else if(want)au.play().catch(()=>{})});
- if(mq.matches||innerHeight<480){document.documentElement.classList.add('still');$('#open').onclick=()=>$('#info').scrollIntoView()}
+ if(mq.matches||innerHeight<480){document.documentElement.classList.add('still');const go=()=>$('#info').scrollIntoView({behavior:mq.matches?'auto':'smooth'});$('#open').onclick=go;$('#view').addEventListener('click',go);
+  document.body.insertAdjacentHTML('beforeend','<button id="jump" class="show">Time and address</button>');$('#jump').onclick=go;
+  new IntersectionObserver(e=>$('#jump').classList.toggle('show',!e[0].isIntersecting)).observe($('#info h2'))}
  else{
   f.style.height=units*115+'vh';
   const prog=()=>cl(-f.getBoundingClientRect().top/(f.offsetHeight-innerHeight));
   let cur=prog(),play=null,last=0,vis=true;
+  // help for guests: a tapping hand, a way to go on, and a short cut to the time and address
+  $('#open').insertAdjacentHTML('beforeend','<svg class="hand" style="position:absolute" width="46" height="46" fill="#fff" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11V4.6a1.6 1.6 0 0 1 3.2 0V10l5.6 1.1c1.2.3 2 1.3 1.9 2.5l-.5 4.2c-.2 2-1.9 3.5-3.9 3.5h-2.6c-1.3 0-2.500-.6-3.300-1.600L4.700 14.900c-.5-.7-.4-1.600.2-2.100.6-.5 1.500-.5 2.100.1L9 14.800z"/></svg>');
+  $('#view').insertAdjacentHTML('beforeend','<button id="guide" tabindex="-1"></button>');
+  document.body.insertAdjacentHTML('beforeend','<button id="jump">Time and address</button>');
+  const gd=$('#guide'),jp=$('#jump');let still0=0,seen=-1;
+  const help=t=>{const p=prog(),s=p*units;if(Math.abs(p-seen)>.0004){seen=p;still0=t}
+   const m=tip.classList.contains('show')?'':play&&!play.end&&s>.2&&s<1.9?'Sit back, it plays by itself':!play&&s>.3&&s<8.7&&t-still0>1500?'Tap here to continue':'';
+   if(m&&gd.textContent!==m)gd.textContent=m;gd.classList.toggle('show',!!m);gd.classList.toggle('go2',m[0]=='T');gd.tabIndex=m[0]=='T'?0:-1;
+   jp.classList.toggle('show',s>.3&&$('#info').getBoundingClientRect().top>innerHeight*.55)};
+  gd.onclick=e=>{e.stopPropagation();if(!play)start()};
+  jp.onclick=()=>{play=null;$('#info').scrollIntoView({behavior:'smooth'})};
   new IntersectionObserver(e=>vis=e[0].isIntersecting).observe($('#view'));
   const cv=$('#petals'),x=cv.getContext('2d');let P=[],W,H;
   const size=()=>{W=cv.width=cv.offsetWidth;H=cv.height=cv.offsetHeight;P=Array.from({length:W<600?18:38},(_,i)=>({x:Math.random()*W,y:Math.random()*H,z:.5+Math.random(),a:Math.random()*6,c:petals[i%petals.length]}))};
@@ -45,6 +59,8 @@ function film({units,seconds,draw,petals,bursts=[],date,done,gate,finale}){
   let on=!gate,L=on?1:0,held=0,taps=0;const tip=$('#tip'),light=(px=W/2,py=H*.45)=>{if(on)return;on=true;spark(px,py,80,1.5);shower(W/2,H*.3,26)};
   const spot=e=>{const b=$('#view').getBoundingClientRect();return e.detail===0||e.target.closest('#tip')?[W*(.35+Math.random()*.3),H*.5]:[e.clientX-b.left,e.clientY-b.top]};
   $('#view').addEventListener('click',e=>{if(e.target.closest('#open'))return;const[px,py]=spot(e),s=cur*units;
+   // a tap anywhere on the closed card opens it
+   if(!play&&s<.3)return $('#open').click();
    if(!on&&gate&&s>gate.at-.3)return light(px,py);
    if(finale&&s>8.4){taps++;if(play)play.t=Math.max(play.t,performance.now()+4500);spark(px,py,16,.7);if(finale.kind=='lantern'){lantern(px,py);lantern(px+(taps%2?-1:1)*H*.14,py+H*.09);if(taps==1){lantern(px+H*.15,py+H*.05);lantern(px-H*.3,py+H*.12)}}else shower(px,py,taps==1?60:34);return}
    spark(px,py,18,.8);shower(px,py,5)});
@@ -57,9 +73,12 @@ function film({units,seconds,draw,petals,bursts=[],date,done,gate,finale}){
   const sparkle=(s,t,dt)=>{for(const[m,fx,fy,n]of bursts)if(was<m&&s>=m&&s-m<1)spark(W/2+(fx-.5)*H*.5581,fy*H,n);
    was=s;for(const q of S)star(q.x*W,(q.y*H-t*.008*q.k/4%H+H)%H,q.k,Math.max(0,Math.sin(t/700+q.p))*.8);
    B=B.filter(q=>(q.l-=dt/1900)>0);for(const q of B){q.vx*=Math.exp(-dt/900);q.vy=q.vy*Math.exp(-dt/900)+dt*.00012;q.x+=q.vx*dt;q.y+=q.vy*dt;star(q.x,q.y,q.k*(.5+q.l*.7),Math.min(1,q.l*1.6))}x.globalAlpha=1};
-  (function tick(t){const dt=Math.min(200,t-last);last=t;
-   if(gate&&!on){const p=prog()*units;if(play&&!play.end&&p>=gate.at){play.t+=dt;held+=dt;if(held>6000)light()}else if(p>gate.at+.8)light()}
+  (function tick(t){const real=Math.min(1000,t-last),skip=t-last-real,dt=Math.min(200,real);last=t;
+   // coming back from another tab or a long stall: the film goes on from where it was, it does not jump ahead
+   if(play)play.t+=skip;
+   if(gate&&!on){const p=prog()*units;if(p>gate.at+.8)light();else if(play&&!play.end&&p>=gate.at){play.t+=real;held+=real;if(held>6000)light()}}
    L+=((on?1:0)-L)*(1-Math.exp(-dt/420));lean(dt);
+   help(t);
    if(play){const k=(t-play.t)/play.d;if(k>=0)scrollTo(0,play.a+(play.b-play.a)*(play.end?r(k,0,1):cl(k)));
     // hold on the last scene, then glide on to the section below
     if(k>=1)play=play.end?null:{t:t+(finale?6500:3200),d:3000,a:play.b,b:f.offsetTop+f.offsetHeight,end:1}}
@@ -69,7 +88,8 @@ function film({units,seconds,draw,petals,bursts=[],date,done,gate,finale}){
   // the sections under the film arrive as they are scrolled to
   const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('on');io.unobserve(e.target)}}),{rootMargin:'0px 0px -8% 0px'});
   document.querySelectorAll('#date>h2,#date>p,.coin,.in>div:first-child>*,#count,#cl,.cn').forEach((e,i)=>{e.classList.add('rv');e.style.transitionDelay=i%6*90+'ms';io.observe(e)});
-  $('#open').onclick=()=>{want=true;fade();const a=scrollY,b=f.offsetTop+f.offsetHeight-innerHeight;play={t:performance.now(),d:seconds*1000*(b-a)/(b-f.offsetTop||1),a,b}};
+  const start=()=>{const a=scrollY,b=f.offsetTop+f.offsetHeight-innerHeight;play={t:performance.now(),d:seconds*1000*(b-a)/(b-f.offsetTop||1),a,b}};
+  $('#open').onclick=()=>{if(play)return;want=true;fade();start()};
   // scrolling takes over from the film; a plain tap does not
   let y0=0;addEventListener('touchstart',e=>y0=e.touches[0].clientY,{passive:true});
   addEventListener('touchmove',e=>{if(Math.abs(e.touches[0].clientY-y0)>12)play=null},{passive:true});addEventListener('wheel',()=>play=null,{passive:true});

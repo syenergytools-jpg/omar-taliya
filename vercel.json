@@ -12,7 +12,7 @@
    ]
   },
   {
-   "source": "/(.*)/img/(.*)",
+   "source": "/(.*)/pics/(.*)",
    "headers": [
     {
      "key": "Cache-Control",
