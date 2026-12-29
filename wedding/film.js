@@ -62,7 +62,7 @@ function film({units,seconds,draw,petals,bursts=[],date,done,gate,finale}){
    // a tap anywhere on the closed card opens it
    if(!play&&s<.3)return $('#open').click();
    if(!on&&gate&&s>gate.at-.3)return light(px,py);
-   if(finale&&s>8.4){taps++;if(play)play.t=Math.max(play.t,performance.now()+4500);spark(px,py,16,.7);if(finale.kind=='lantern'){lantern(px,py);lantern(px+(taps%2?-1:1)*H*.14,py+H*.09);if(taps==1){lantern(px+H*.15,py+H*.05);lantern(px-H*.3,py+H*.12)}}else shower(px,py,taps==1?60:34);return}
+   if(finale&&s>8.4){taps++;if(play)play.t=Math.max(play.t,performance.now()+1800);spark(px,py,16,.7);if(finale.kind=='lantern'){lantern(px,py);lantern(px+(taps%2?-1:1)*H*.14,py+H*.09);if(taps==1){lantern(px+H*.15,py+H*.05);lantern(px-H*.3,py+H*.12)}}else shower(px,py,taps==1?60:34);return}
    spark(px,py,18,.8);shower(px,py,5)});
   // a pointer leaves gold dust, and near layers lean with it (or with the tilt of the phone)
   let mx=0,my=0,tx=0,ty=0,dust=0;
@@ -76,12 +76,17 @@ function film({units,seconds,draw,petals,bursts=[],date,done,gate,finale}){
   (function tick(t){const real=Math.min(1000,t-last),skip=t-last-real,dt=Math.min(200,real);last=t;
    // coming back from another tab or a long stall: the film goes on from where it was, it does not jump ahead
    if(play)play.t+=skip;
-   if(gate&&!on){const p=prog()*units;if(p>gate.at+.8)light();else if(play&&!play.end&&p>=gate.at){play.t+=real;held+=real;if(held>6000)light()}}
+   if(gate&&!on){const p=prog()*units;if(p>gate.at+.8)light();else if(play&&!play.end&&p>=gate.at){play.t+=real;held+=real;if(held>1300)light()}}
    L+=((on?1:0)-L)*(1-Math.exp(-dt/420));lean(dt);
    help(t);
    if(play){const k=(t-play.t)/play.d;if(k>=0)scrollTo(0,play.a+(play.b-play.a)*(play.end?r(k,0,1):cl(k)));
-    // hold on the last scene, then glide on to the section below
-    if(k>=1)play=play.end?null:{t:t+(finale?6500:3200),d:3000,a:play.b,b:f.offsetTop+f.offsetHeight,end:1}}
+    // then on by itself through every section below, down to the last line
+    if(k>=1){const n=play.end||0,y=e=>e.getBoundingClientRect().top+scrollY,d=$('#date'),w=$('#info'),low=document.documentElement.scrollHeight-innerHeight;
+     // stops: the date (its seals open by themselves), the address, the countdown
+     const to=[d&&y(d)+Math.min(0,(d.offsetHeight-innerHeight)/2),y(w),y($('#cl'))+$('#cl').offsetHeight+28-innerHeight];
+     if(n==1&&d)$('#show')?.click();
+     let i=n;while(i<3&&(to[i]==null||Math.min(low,to[i])-scrollY<12))i++;
+     play=i<3?{t:t+(n==0?1500:n==1&&d?2600:2200),d:i==2?1300:1900,a:scrollY,b:Math.min(low,to[i]),end:i+1}:null}}
    if(vis){const v=prog()-cur;cur+=v*(1-Math.exp(-dt/130));if(Math.abs(v)<.0002)cur=prog();draw(cur*units,L);say(cur*units);
     x.clearRect(0,0,W,H);const al=cl(cur*units*2);if(al>0){x.globalAlpha=al*.9;for(const q of P){q.y+=dt*.035*q.z+Math.abs(v)*40;q.x+=Math.sin(t/1500+q.a)*.5;if(q.y>H+20){q.y=-20;q.x=Math.random()*W}petal(q,t)}}x.globalAlpha=1;sparkle(cur*units,t,dt);extras(t,dt)}
    requestAnimationFrame(tick)})(0);
