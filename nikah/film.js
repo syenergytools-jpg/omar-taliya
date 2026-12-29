@@ -82,17 +82,17 @@ function film({units,seconds,draw,petals,bursts=[],date,done,gate,finale}){
    if(play){const k=(t-play.t)/play.d;if(k>=0)scrollTo(0,play.a+(play.b-play.a)*(play.end?r(k,0,1):cl(k)));
     // then on by itself through every section below, down to the last line
     if(k>=1){const n=play.end||0,y=e=>e.getBoundingClientRect().top+scrollY,d=$('#date'),w=$('#info'),low=document.documentElement.scrollHeight-innerHeight;
-     // stops: the date (its seals open by themselves), the address, the countdown
-     const to=[d&&y(d)+Math.min(0,(d.offsetHeight-innerHeight)/2),y(w),y($('#cl'))+$('#cl').offsetHeight+28-innerHeight];
+     // stops: the date (its seals open by themselves), the address, the countdown, the letter
+     const to=[d&&y(d)+Math.min(0,(d.offsetHeight-innerHeight)/2),y(w),y($('#cl'))+$('#cl').offsetHeight+28-innerHeight,y($('#note'))+$('#note').offsetHeight+24-innerHeight];
      if(n==1&&d)$('#show')?.click();
-     let i=n;while(i<3&&(to[i]==null||Math.min(low,to[i])-scrollY<12))i++;
-     play=i<3?{t:t+(n==0?1500:n==1&&d?2600:2200),d:i==2?1300:1900,a:scrollY,b:Math.min(low,to[i]),end:i+1}:null}}
+     let i=n;while(i<4&&(to[i]==null||Math.min(low,to[i])-scrollY<12))i++;
+     play=i<4?{t:t+(n==0?1500:n==1&&d?2600:2200),d:i==2?1300:i==3?1700:1900,a:scrollY,b:Math.min(low,to[i]),end:i+1}:null}}
    if(vis){const v=prog()-cur;cur+=v*(1-Math.exp(-dt/130));if(Math.abs(v)<.0002)cur=prog();draw(cur*units,L);say(cur*units);
     x.clearRect(0,0,W,H);const al=cl(cur*units*2);if(al>0){x.globalAlpha=al*.9;for(const q of P){q.y+=dt*.035*q.z+Math.abs(v)*40;q.x+=Math.sin(t/1500+q.a)*.5;if(q.y>H+20){q.y=-20;q.x=Math.random()*W}petal(q,t)}}x.globalAlpha=1;sparkle(cur*units,t,dt);extras(t,dt)}
    requestAnimationFrame(tick)})(0);
   // the sections under the film arrive as they are scrolled to
   const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('on');io.unobserve(e.target)}}),{rootMargin:'0px 0px -8% 0px'});
-  document.querySelectorAll('#date>h2,#date>p,.coin,.in>div:first-child>*,#count,#cl,.cn').forEach((e,i)=>{e.classList.add('rv');e.style.transitionDelay=i%6*90+'ms';io.observe(e)});
+  document.querySelectorAll('#date>h2,#date>p,.coin,.in>div:first-child>*,#count,#cl,#note,.cn').forEach((e,i)=>{e.classList.add('rv');e.style.transitionDelay=i%6*90+'ms';io.observe(e)});
   const start=()=>{const a=scrollY,b=f.offsetTop+f.offsetHeight-innerHeight;play={t:performance.now(),d:seconds*1000*(b-a)/(b-f.offsetTop||1),a,b}};
   $('#open').onclick=()=>{if(play)return;want=true;fade();start()};
   // scrolling takes over from the film; a plain tap does not
