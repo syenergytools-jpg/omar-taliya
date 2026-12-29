@@ -33,9 +33,9 @@ function film({units,seconds,draw,petals,bursts=[],date,done,gate,finale}){
   const help=t=>{const p=prog(),s=p*units;if(Math.abs(p-seen)>.0004){seen=p;still0=t}
    const m=tip.classList.contains('show')?'':play&&!play.end&&s>.2&&s<1.9?'Sit back, it plays by itself':!play&&s>.3&&s<8.7&&t-still0>1500?'Tap here to continue':'';
    if(m&&gd.textContent!==m)gd.textContent=m;gd.classList.toggle('show',!!m);gd.classList.toggle('go2',m[0]=='T');gd.tabIndex=m[0]=='T'?0:-1;
-   jp.classList.toggle('show',s>.3&&$('#info').getBoundingClientRect().top>innerHeight*.55)};
+   jp.classList.toggle('show',s>.3&&$('#info').getBoundingClientRect().top>innerHeight*.3)};
   gd.onclick=e=>{e.stopPropagation();if(!play)start()};
-  jp.onclick=()=>{play=null;$('#info').scrollIntoView({behavior:'smooth'})};
+  jp.onclick=()=>{play=null;scrollTo({top:$('#info h2').getBoundingClientRect().top+scrollY-84,behavior:'smooth'})};
   new IntersectionObserver(e=>vis=e[0].isIntersecting).observe($('#view'));
   const cv=$('#petals'),x=cv.getContext('2d');let P=[],W,H;
   const size=()=>{W=cv.width=cv.offsetWidth;H=cv.height=cv.offsetHeight;P=Array.from({length:W<600?18:38},(_,i)=>({x:Math.random()*W,y:Math.random()*H,z:.5+Math.random(),a:Math.random()*6,c:petals[i%petals.length]}))};
@@ -82,11 +82,11 @@ function film({units,seconds,draw,petals,bursts=[],date,done,gate,finale}){
    if(play){const k=(t-play.t)/play.d;if(k>=0)scrollTo(0,play.a+(play.b-play.a)*(play.end?r(k,0,1):cl(k)));
     // then on by itself through every section below, down to the last line
     if(k>=1){const n=play.end||0,y=e=>e.getBoundingClientRect().top+scrollY,d=$('#date'),w=$('#info'),low=document.documentElement.scrollHeight-innerHeight;
-     // stops: the date (its seals open by themselves), the address, the countdown, the letter
-     const to=[d&&y(d)+Math.min(0,(d.offsetHeight-innerHeight)/2),y(w),y($('#cl'))+$('#cl').offsetHeight+28-innerHeight,y($('#note'))+$('#note').offsetHeight+24-innerHeight];
+     // stops: the date (its seals open by themselves), the letter, the address, the countdown
+     const to=[d&&y(d)+Math.min(0,(d.offsetHeight-innerHeight)/2),y(w),y($('#info h2'))-84,y($('#cl'))+$('#cl').offsetHeight+28-innerHeight];
      if(n==1&&d)$('#show')?.click();
      let i=n;while(i<4&&(to[i]==null||Math.min(low,to[i])-scrollY<12))i++;
-     play=i<4?{t:t+(n==0?1500:n==1&&d?2600:2200),d:i==2?1300:i==3?1700:1900,a:scrollY,b:Math.min(low,to[i]),end:i+1}:null}}
+     play=i<4?{t:t+(n==0?1500:n==1&&d?2600:n==2?4500:2200),d:i>1?1300:1900,a:scrollY,b:Math.min(low,to[i]),end:i+1}:null}}
    if(vis){const v=prog()-cur;cur+=v*(1-Math.exp(-dt/130));if(Math.abs(v)<.0002)cur=prog();draw(cur*units,L);say(cur*units);
     x.clearRect(0,0,W,H);const al=cl(cur*units*2);if(al>0){x.globalAlpha=al*.9;for(const q of P){q.y+=dt*.035*q.z+Math.abs(v)*40;q.x+=Math.sin(t/1500+q.a)*.5;if(q.y>H+20){q.y=-20;q.x=Math.random()*W}petal(q,t)}}x.globalAlpha=1;sparkle(cur*units,t,dt);extras(t,dt)}
    requestAnimationFrame(tick)})(0);
